@@ -3,6 +3,7 @@ name = "string_write_with_replacements"
 version = "0.1.0"
 edition = "2024"
 description = "Write a &str into a String while replacing substrings, without the intermediate String that str::replace allocates"
+license = "ISC"
 repository = "https://github.com/giellatekno/string_write_with_replacements"
 
 [dependencies]

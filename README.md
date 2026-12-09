@@ -44,3 +44,7 @@ match for a later pattern.
 This is a tiny crate, made for
 [korp-mono-rs](https://github.com/giellatekno/korp-mono-rs). It is not
 published on crates.io; use it as a git dependency.
+
+## License
+
+ISC, see [LICENSE](LICENSE).
