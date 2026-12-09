@@ -1,0 +1,21 @@
+[package]
+name = "string_write_with_replacements"
+version = "0.1.0"
+edition = "2024"
+description = "Write a &str into a String while replacing substrings, without the intermediate String that str::replace allocates"
+repository = "https://github.com/giellatekno/string_write_with_replacements"
+
+[dependencies]
+aho-corasick = "1.1.5"
+memchr = "2.8.3"
+
+[dev-dependencies]
+criterion = "0.5.1"
+
+[[bench]]
+name = "my_benchmark"
+harness = false
+
+[[bench]]
+name = "multi"
+harness = false
