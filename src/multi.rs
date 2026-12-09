@@ -92,10 +92,22 @@ fn pack<const N: usize>(pairs: &Pairs<N>) -> [Packed; N] {
     std::array::from_fn(|k| {
         let p = pairs[k].0.as_bytes();
         if p.len() <= 8 {
-            let mask = if p.len() == 8 { u64::MAX } else { (1u64 << (8 * p.len())) - 1 };
-            Packed { word: le_word(p), mask, small: true }
+            let mask = if p.len() == 8 {
+                u64::MAX
+            } else {
+                (1u64 << (8 * p.len())) - 1
+            };
+            Packed {
+                word: le_word(p),
+                mask,
+                small: true,
+            }
         } else {
-            Packed { word: 0, mask: 0, small: false }
+            Packed {
+                word: 0,
+                mask: 0,
+                small: false,
+            }
         }
     })
 }
@@ -153,7 +165,11 @@ fn scan<const CHECKED: bool, const PACKED: bool, const N: usize>(
             continue; // inside the previous match
         }
         let rest = tail::<CHECKED>(h, i);
-        let hit = if PACKED { which(rest, pairs, &packed) } else { which_bcmp(rest, pairs) };
+        let hit = if PACKED {
+            which(rest, pairs, &packed)
+        } else {
+            which_bcmp(rest, pairs)
+        };
         if let Some(k) = hit {
             // `i` is a candidate first byte => char boundary (see module docs);
             // `last` is the end of a valid UTF-8 match => char boundary.
@@ -274,7 +290,10 @@ fn push_rep(v: &mut Vec<u8>, word: u64, r: &[u8]) {
     if r.len() <= 8 && v.capacity() - len >= 8 {
         // SAFETY: 8 writable bytes in spare capacity; only `r.len()` kept.
         unsafe {
-            v.as_mut_ptr().add(len).cast::<u64>().write_unaligned(word.to_le());
+            v.as_mut_ptr()
+                .add(len)
+                .cast::<u64>()
+                .write_unaligned(word.to_le());
             v.set_len(len + r.len());
         }
     } else {
@@ -320,7 +339,11 @@ unsafe fn scan_fastwrite<const N: usize>(
 ///
 /// # Safety
 /// Every pattern must be non-empty.
-pub unsafe fn memchr_scan_fastwrite_unchecked<const N: usize>(out: &mut String, s: &str, pairs: &Pairs<N>) {
+pub unsafe fn memchr_scan_fastwrite_unchecked<const N: usize>(
+    out: &mut String,
+    s: &str,
+    pairs: &Pairs<N>,
+) {
     let (fb, n) = first_bytes::<false, N>(pairs);
     let h = s.as_bytes();
     unsafe {
@@ -334,7 +357,11 @@ pub unsafe fn memchr_scan_fastwrite_unchecked<const N: usize>(out: &mut String, 
                 for (p, _) in pairs {
                     lut[first::<false>(p) as usize] = true;
                 }
-                let cands = h.iter().enumerate().filter(|(_, b)| lut[**b as usize]).map(|(i, _)| i);
+                let cands = h
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, b)| lut[**b as usize])
+                    .map(|(i, _)| i);
                 scan_fastwrite(out, s, pairs, cands)
             }
         }
@@ -346,7 +373,11 @@ pub unsafe fn memchr_scan_fastwrite_unchecked<const N: usize>(out: &mut String, 
 ///
 /// # Safety
 /// Every pattern must be non-empty.
-pub unsafe fn memchr_scan_bcmp_unchecked<const N: usize>(out: &mut String, s: &str, pairs: &Pairs<N>) {
+pub unsafe fn memchr_scan_bcmp_unchecked<const N: usize>(
+    out: &mut String,
+    s: &str,
+    pairs: &Pairs<N>,
+) {
     memchr_scan_impl::<false, false, N>(out, s, pairs)
 }
 
@@ -355,7 +386,11 @@ pub unsafe fn memchr_scan_bcmp_unchecked<const N: usize>(out: &mut String, s: &s
 // ---------------------------------------------------------------------------
 
 #[inline(always)]
-fn lut_scan_impl<const CHECKED: bool, const PACKED: bool, const N: usize>(out: &mut String, s: &str, pairs: &Pairs<N>) {
+fn lut_scan_impl<const CHECKED: bool, const PACKED: bool, const N: usize>(
+    out: &mut String,
+    s: &str,
+    pairs: &Pairs<N>,
+) {
     if CHECKED {
         assert_non_empty(pairs);
     }
@@ -364,7 +399,12 @@ fn lut_scan_impl<const CHECKED: bool, const PACKED: bool, const N: usize>(out: &
     for (p, _) in pairs {
         lut[first::<CHECKED>(p) as usize] = true;
     }
-    let cands = s.as_bytes().iter().enumerate().filter(|(_, b)| lut[**b as usize]).map(|(i, _)| i);
+    let cands = s
+        .as_bytes()
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| lut[**b as usize])
+        .map(|(i, _)| i);
     scan::<CHECKED, PACKED, N>(out, s, pairs, cands)
 }
 
@@ -385,7 +425,11 @@ pub unsafe fn lut_scan_unchecked<const N: usize>(out: &mut String, s: &str, pair
 // ---------------------------------------------------------------------------
 
 #[inline(always)]
-fn memmem_merge_impl<const CHECKED: bool, const N: usize>(out: &mut String, s: &str, pairs: &Pairs<N>) {
+fn memmem_merge_impl<const CHECKED: bool, const N: usize>(
+    out: &mut String,
+    s: &str,
+    pairs: &Pairs<N>,
+) {
     if CHECKED {
         assert_non_empty(pairs);
     }
@@ -396,7 +440,9 @@ fn memmem_merge_impl<const CHECKED: bool, const N: usize>(out: &mut String, s: &
     let h = s.as_bytes();
     let finders: [Finder; N] = std::array::from_fn(|k| Finder::new(pairs[k].0.as_bytes()));
     let find_from = |k: usize, from: usize| -> usize {
-        finders[k].find(tail::<CHECKED>(h, from)).map_or(usize::MAX, |x| x + from)
+        finders[k]
+            .find(tail::<CHECKED>(h, from))
+            .map_or(usize::MAX, |x| x + from)
     };
     let mut next: [usize; N] = std::array::from_fn(|k| find_from(k, 0));
     let mut last = 0;
@@ -476,7 +522,9 @@ fn patch<const CHECKED: bool, const N: usize>(
             } else {
                 // SAFETY: the pattern (same length as `r`) matched at `i`, so
                 // `i + r.len() <= h.len() == dst.len()`.
-                unsafe { std::ptr::copy_nonoverlapping(r.as_ptr(), dst.as_mut_ptr().add(i), r.len()) };
+                unsafe {
+                    std::ptr::copy_nonoverlapping(r.as_ptr(), dst.as_mut_ptr().add(i), r.len())
+                };
             }
             last = i + r.len();
         }
@@ -484,10 +532,17 @@ fn patch<const CHECKED: bool, const N: usize>(
 }
 
 #[inline(always)]
-fn patch_same_len_impl<const CHECKED: bool, const N: usize>(out: &mut String, s: &str, pairs: &Pairs<N>) {
+fn patch_same_len_impl<const CHECKED: bool, const N: usize>(
+    out: &mut String,
+    s: &str,
+    pairs: &Pairs<N>,
+) {
     if CHECKED {
         assert_non_empty(pairs);
-        assert!(pairs.iter().all(|(p, r)| p.len() == r.len()), "lengths differ");
+        assert!(
+            pairs.iter().all(|(p, r)| p.len() == r.len()),
+            "lengths differ"
+        );
     }
     let start = out.len();
     out.push_str(s);
@@ -496,7 +551,11 @@ fn patch_same_len_impl<const CHECKED: bool, const N: usize>(out: &mut String, s:
     // SAFETY: each patch overwrites a complete, char-aligned match with a
     // valid UTF-8 replacement of the same length, so `out` stays UTF-8.
     let v = unsafe { out.as_mut_vec() };
-    let dst = if CHECKED { &mut v[start..] } else { unsafe { v.get_unchecked_mut(start..) } };
+    let dst = if CHECKED {
+        &mut v[start..]
+    } else {
+        unsafe { v.get_unchecked_mut(start..) }
+    };
     match n {
         0 => {}
         1 => patch::<CHECKED, N>(dst, h, pairs, memchr_iter(fb[0], h)),
@@ -507,7 +566,11 @@ fn patch_same_len_impl<const CHECKED: bool, const N: usize>(out: &mut String, s:
             for (p, _) in pairs {
                 lut[first::<CHECKED>(p) as usize] = true;
             }
-            let cands = h.iter().enumerate().filter(|(_, b)| lut[**b as usize]).map(|(i, _)| i);
+            let cands = h
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| lut[**b as usize])
+                .map(|(i, _)| i);
             patch::<CHECKED, N>(dst, h, pairs, cands)
         }
     }
@@ -522,7 +585,11 @@ pub fn patch_same_len<const N: usize>(out: &mut String, s: &str, pairs: &Pairs<N
 
 /// # Safety
 /// Every pattern must be non-empty and as long (in bytes) as its replacement.
-pub unsafe fn patch_same_len_unchecked<const N: usize>(out: &mut String, s: &str, pairs: &Pairs<N>) {
+pub unsafe fn patch_same_len_unchecked<const N: usize>(
+    out: &mut String,
+    s: &str,
+    pairs: &Pairs<N>,
+) {
     patch_same_len_impl::<false, N>(out, s, pairs)
 }
 
@@ -540,7 +607,12 @@ pub fn ascii_map_many<const N: usize>(out: &mut String, s: &str, from: [u8; N], 
 
 /// # Safety
 /// All bytes in `from` and `to` must be ASCII.
-pub unsafe fn ascii_map_many_unchecked<const N: usize>(out: &mut String, s: &str, from: [u8; N], to: [u8; N]) {
+pub unsafe fn ascii_map_many_unchecked<const N: usize>(
+    out: &mut String,
+    s: &str,
+    from: [u8; N],
+    to: [u8; N],
+) {
     // SAFETY: ASCII -> ASCII byte swaps of valid UTF-8 stay valid UTF-8.
     let v = unsafe { out.as_mut_vec() };
     // `move`: capture the arrays by value. Captured by reference, an
@@ -686,25 +758,41 @@ mod tests {
         "padding padding <- padding -> padding padding ->",
     ];
 
-    fn check<const N: usize>(name: &str, pairs: &Pairs<N>, f: impl Fn(&mut String, &str, &Pairs<N>)) {
+    fn check<const N: usize>(
+        name: &str,
+        pairs: &Pairs<N>,
+        f: impl Fn(&mut String, &str, &Pairs<N>),
+    ) {
         for s in INPUTS {
             let mut out = String::from("p:");
             f(&mut out, s, pairs);
-            assert_eq!(out, format!("p:{}", reference(s, pairs)), "{name} {pairs:?} on {s:?}");
+            assert_eq!(
+                out,
+                format!("p:{}", reference(s, pairs)),
+                "{name} {pairs:?} on {s:?}"
+            );
         }
     }
 
     fn check_general<const N: usize>(pairs: &Pairs<N>) {
         check("memchr_scan", pairs, memchr_scan);
-        check("memchr_scan_unchecked", pairs, |o, s, p| unsafe { memchr_scan_unchecked(o, s, p) });
-        check("memchr_scan_bcmp_unchecked", pairs, |o, s, p| unsafe { memchr_scan_bcmp_unchecked(o, s, p) });
+        check("memchr_scan_unchecked", pairs, |o, s, p| unsafe {
+            memchr_scan_unchecked(o, s, p)
+        });
+        check("memchr_scan_bcmp_unchecked", pairs, |o, s, p| unsafe {
+            memchr_scan_bcmp_unchecked(o, s, p)
+        });
         check("memchr_scan_fastwrite_unchecked", pairs, |o, s, p| unsafe {
             memchr_scan_fastwrite_unchecked(o, s, p)
         });
         check("lut_scan", pairs, lut_scan);
-        check("lut_scan_unchecked", pairs, |o, s, p| unsafe { lut_scan_unchecked(o, s, p) });
+        check("lut_scan_unchecked", pairs, |o, s, p| unsafe {
+            lut_scan_unchecked(o, s, p)
+        });
         check("memmem_merge", pairs, memmem_merge);
-        check("memmem_merge_unchecked", pairs, |o, s, p| unsafe { memmem_merge_unchecked(o, s, p) });
+        check("memmem_merge_unchecked", pairs, |o, s, p| unsafe {
+            memmem_merge_unchecked(o, s, p)
+        });
         check("aho_per_call", pairs, aho_per_call);
         check("replace_many_into", pairs, replace_many_into);
     }
@@ -728,7 +816,11 @@ mod tests {
         // Five distinct first bytes -> memchr_scan falls back to LUT.
         check_general(&[("a", "A"), ("b", "B"), ("<", "["), ("-", "_"), ("é", "e")]);
         // > 8 bytes (starts_with fallback), exactly 8 bytes (full mask).
-        check_general(&[("arrow-left-long", "←"), ("12345678", "#"), ("1234567", "%")]);
+        check_general(&[
+            ("arrow-left-long", "←"),
+            ("12345678", "#"),
+            ("1234567", "%"),
+        ]);
         check_general(&[("1234567", "%"), ("12345678", "#")]);
         // Non-ASCII patterns.
         check_general(&[("é", "e"), ("←", "<-")]);
@@ -738,7 +830,9 @@ mod tests {
     fn same_len() {
         let pairs = [("<<", "«"), (">>", "»")];
         check("patch_same_len", &pairs, patch_same_len);
-        check("patch_same_len_unchecked", &pairs, |o, s, p| unsafe { patch_same_len_unchecked(o, s, p) });
+        check("patch_same_len_unchecked", &pairs, |o, s, p| unsafe {
+            patch_same_len_unchecked(o, s, p)
+        });
         check_general(&pairs);
         let pairs = [("X", "Y"), ("Q", "Z"), ("é", "è"), ("-", "+")];
         check("patch_same_len 4", &pairs, patch_same_len);
@@ -748,14 +842,22 @@ mod tests {
     #[test]
     fn ascii_many() {
         let pairs = [("X", "Y"), ("Q", "Z")];
-        check("ascii_map_many", &pairs, |o, s, _| ascii_map_many(o, s, *b"XQ", *b"YZ"));
-        check("ascii_lut_map", &pairs, |o, s, _| ascii_lut_map(o, s, b"XQ", b"YZ"));
+        check("ascii_map_many", &pairs, |o, s, _| {
+            ascii_map_many(o, s, *b"XQ", *b"YZ")
+        });
+        check("ascii_lut_map", &pairs, |o, s, _| {
+            ascii_lut_map(o, s, b"XQ", b"YZ")
+        });
         check("patch_same_len", &pairs, patch_same_len);
         check_general(&pairs);
         // Duplicate source byte: the first pair wins.
         let dup = [("X", "1"), ("X", "2")];
-        check("ascii_map_many dup", &dup, |o, s, _| ascii_map_many(o, s, *b"XX", *b"12"));
-        check("ascii_lut_map dup", &dup, |o, s, _| ascii_lut_map(o, s, b"XX", b"12"));
+        check("ascii_map_many dup", &dup, |o, s, _| {
+            ascii_map_many(o, s, *b"XX", *b"12")
+        });
+        check("ascii_lut_map dup", &dup, |o, s, _| {
+            ascii_lut_map(o, s, b"XX", b"12")
+        });
     }
 
     #[test]

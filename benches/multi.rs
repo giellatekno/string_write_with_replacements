@@ -9,7 +9,9 @@ use string_write_with_replacements::multi::*;
 fn make_input(len: usize, every: u32, pats: &[&str]) -> String {
     let mut state = 0x2545_F491_4F6C_DD1Du64;
     let mut next = || {
-        state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (state >> 33) as u32
     };
     let mut s = String::with_capacity(len + 8);
@@ -46,13 +48,28 @@ fn general<'a, const N: usize>(p: &'a Pairs<'a, N>, aho: &'a AhoReplacer) -> Vec
         ("naive_chain", Box::new(move |o, s| naive_chain(o, s, p))),
         ("DISPATCH", Box::new(move |o, s| replace_many_into(o, s, p))),
         ("memchr_scan", Box::new(move |o, s| memchr_scan(o, s, p))),
-        ("memchr_scan_unchk", Box::new(move |o, s| unsafe { memchr_scan_unchecked(o, s, p) })),
-        ("memchr_scan_bcmp_unchk", Box::new(move |o, s| unsafe { memchr_scan_bcmp_unchecked(o, s, p) })),
-        ("memchr_scan_fastwrite_unchk", Box::new(move |o, s| unsafe { memchr_scan_fastwrite_unchecked(o, s, p) })),
+        (
+            "memchr_scan_unchk",
+            Box::new(move |o, s| unsafe { memchr_scan_unchecked(o, s, p) }),
+        ),
+        (
+            "memchr_scan_bcmp_unchk",
+            Box::new(move |o, s| unsafe { memchr_scan_bcmp_unchecked(o, s, p) }),
+        ),
+        (
+            "memchr_scan_fastwrite_unchk",
+            Box::new(move |o, s| unsafe { memchr_scan_fastwrite_unchecked(o, s, p) }),
+        ),
         ("lut_scan", Box::new(move |o, s| lut_scan(o, s, p))),
-        ("lut_scan_unchk", Box::new(move |o, s| unsafe { lut_scan_unchecked(o, s, p) })),
+        (
+            "lut_scan_unchk",
+            Box::new(move |o, s| unsafe { lut_scan_unchecked(o, s, p) }),
+        ),
         ("memmem_merge", Box::new(move |o, s| memmem_merge(o, s, p))),
-        ("memmem_merge_unchk", Box::new(move |o, s| unsafe { memmem_merge_unchecked(o, s, p) })),
+        (
+            "memmem_merge_unchk",
+            Box::new(move |o, s| unsafe { memmem_merge_unchecked(o, s, p) }),
+        ),
         ("aho_per_call", Box::new(move |o, s| aho_per_call(o, s, p))),
         ("aho_prebuilt", Box::new(move |o, s| aho.write(o, s))),
     ]
@@ -60,8 +77,14 @@ fn general<'a, const N: usize>(p: &'a Pairs<'a, N>, aho: &'a AhoReplacer) -> Vec
 
 fn same_len<'a, const N: usize>(p: &'a Pairs<'a, N>) -> Vec<Cand<'a>> {
     vec![
-        ("patch_same_len", Box::new(move |o, s| patch_same_len(o, s, p))),
-        ("patch_same_len_unchk", Box::new(move |o, s| unsafe { patch_same_len_unchecked(o, s, p) })),
+        (
+            "patch_same_len",
+            Box::new(move |o, s| patch_same_len(o, s, p)),
+        ),
+        (
+            "patch_same_len_unchk",
+            Box::new(move |o, s| unsafe { patch_same_len_unchecked(o, s, p) }),
+        ),
     ]
 }
 
@@ -69,9 +92,18 @@ fn ascii<'a, const N: usize>(p: &'a Pairs<'a, N>) -> Vec<Cand<'a>> {
     let from: [u8; N] = std::array::from_fn(|k| p[k].0.as_bytes()[0]);
     let to: [u8; N] = std::array::from_fn(|k| p[k].1.as_bytes()[0]);
     vec![
-        ("ascii_map_many", Box::new(move |o, s| ascii_map_many(o, s, B(from), B(to)))),
-        ("ascii_map_many_unchk", Box::new(move |o, s| unsafe { ascii_map_many_unchecked(o, s, B(from), B(to)) })),
-        ("ascii_lut_map", Box::new(move |o, s| ascii_lut_map(o, s, B(&from), B(&to)))),
+        (
+            "ascii_map_many",
+            Box::new(move |o, s| ascii_map_many(o, s, B(from), B(to))),
+        ),
+        (
+            "ascii_map_many_unchk",
+            Box::new(move |o, s| unsafe { ascii_map_many_unchecked(o, s, B(from), B(to)) }),
+        ),
+        (
+            "ascii_lut_map",
+            Box::new(move |o, s| ascii_lut_map(o, s, B(&from), B(&to))),
+        ),
     ]
 }
 
@@ -89,13 +121,17 @@ fn run_case<const N: usize>(c: &mut Criterion, case: &str, pairs: &Pairs<N>, ext
         g.throughput(Throughput::Bytes(input.len() as u64));
         let mut out = String::with_capacity(input.len() * 4);
         for (label, f) in &cands {
-            g.bench_with_input(BenchmarkId::new(*label, size_name), input.as_str(), |b, s| {
-                b.iter(|| {
-                    out.clear();
-                    f(&mut out, B(s));
-                    B(&out);
-                })
-            });
+            g.bench_with_input(
+                BenchmarkId::new(*label, size_name),
+                input.as_str(),
+                |b, s| {
+                    b.iter(|| {
+                        out.clear();
+                        f(&mut out, B(s));
+                        B(&out);
+                    })
+                },
+            );
         }
     }
     g.finish();
@@ -103,7 +139,12 @@ fn run_case<const N: usize>(c: &mut Criterion, case: &str, pairs: &Pairs<N>, ext
 
 fn benches(c: &mut Criterion) {
     let a: Pairs<2> = [("X", "Y"), ("Q", "Z")];
-    run_case(c, "A_ascii1to1_x2", &a, same_len(&a).into_iter().chain(ascii(&a)).collect());
+    run_case(
+        c,
+        "A_ascii1to1_x2",
+        &a,
+        same_len(&a).into_iter().chain(ascii(&a)).collect(),
+    );
 
     let b: Pairs<2> = [("<<", "«"), (">>", "»")];
     run_case(c, "B_samelen_guillemets", &b, same_len(&b));

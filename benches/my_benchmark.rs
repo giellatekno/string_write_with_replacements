@@ -11,9 +11,15 @@ fn make_input(len: usize, every: u32) -> String {
     let mut state = 0x2545_F491_4F6C_DD1Du64;
     (0..len)
         .map(|_| {
-            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             let r = (state >> 33) as u32;
-            if r.is_multiple_of(every) { 'X' } else { (b'a' + (r % 26) as u8) as char }
+            if r.is_multiple_of(every) {
+                'X'
+            } else {
+                (b'a' + (r % 26) as u8) as char
+            }
         })
         .collect()
 }
@@ -52,22 +58,36 @@ fn candidates(case: &str) -> Vec<(&'static str, StrFn)> {
     ];
     match case {
         "X_to_Y" => v.extend([
-            ("ascii_map", (|o, s, a, r| ascii_map(o, s, b(a), b(r))) as StrFn),
-            ("ascii_map_unchecked", |o, s, a, r| unsafe { ascii_map_unchecked(o, s, b(a), b(r)) }),
-            ("ascii_copy_then_patch", |o, s, a, r| ascii_copy_then_patch(o, s, b(a), b(r))),
+            (
+                "ascii_map",
+                (|o, s, a, r| ascii_map(o, s, b(a), b(r))) as StrFn,
+            ),
+            ("ascii_map_unchecked", |o, s, a, r| unsafe {
+                ascii_map_unchecked(o, s, b(a), b(r))
+            }),
+            ("ascii_copy_then_patch", |o, s, a, r| {
+                ascii_copy_then_patch(o, s, b(a), b(r))
+            }),
             ("ascii_copy_then_patch_unchecked", |o, s, a, r| unsafe {
                 ascii_copy_then_patch_unchecked(o, s, b(a), b(r))
             }),
         ]),
         "X_to_abc" => v.extend([
-            ("memchr_byte", (|o, s, a, r| memchr_byte(o, s, b(a), r)) as StrFn),
-            ("memchr_byte_unchecked", |o, s, a, r| unsafe { memchr_byte_unchecked(o, s, b(a), r) }),
+            (
+                "memchr_byte",
+                (|o, s, a, r| memchr_byte(o, s, b(a), r)) as StrFn,
+            ),
+            ("memchr_byte_unchecked", |o, s, a, r| unsafe {
+                memchr_byte_unchecked(o, s, b(a), r)
+            }),
         ]),
         "XX_to_dash" => v.extend([
             ("match_indices", match_indices as StrFn),
             ("match_indices_unchecked", match_indices_unchecked),
             ("memmem", memmem),
-            ("memmem_unchecked", |o, s, a, r| unsafe { memmem_unchecked(o, s, a, r) }),
+            ("memmem_unchecked", |o, s, a, r| unsafe {
+                memmem_unchecked(o, s, a, r)
+            }),
         ]),
         _ => unreachable!(),
     }
@@ -77,9 +97,9 @@ fn candidates(case: &str) -> Vec<(&'static str, StrFn)> {
 fn criterion_benchmark(c: &mut Criterion) {
     let inputs = inputs();
     for (case, search, replace) in [
-        ("X_to_Y", "X", "Y"),       // 1 ASCII byte -> 1 ASCII byte
-        ("X_to_abc", "X", "abc"),   // 1 ASCII byte -> anything
-        ("XX_to_dash", "XX", "-"),  // multi-byte needle
+        ("X_to_Y", "X", "Y"),      // 1 ASCII byte -> 1 ASCII byte
+        ("X_to_abc", "X", "abc"),  // 1 ASCII byte -> anything
+        ("XX_to_dash", "XX", "-"), // multi-byte needle
     ] {
         let mut g = c.benchmark_group(case);
         for (name, input) in &inputs {

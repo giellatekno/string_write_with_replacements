@@ -89,7 +89,11 @@ pub struct ReplaceWriter<'a> {
 
 impl<'a> ReplaceWriter<'a> {
     pub fn new(out: &'a mut String, search: &'a str, replace: &'a str) -> Self {
-        Self { out, search, replace }
+        Self {
+            out,
+            search,
+            replace,
+        }
     }
 }
 
@@ -244,7 +248,11 @@ pub unsafe fn ascii_map_unchecked(out: &mut String, s: &str, search: u8, replace
     // bytes are swapped for other ASCII bytes, so the result stays UTF-8.
     let v = unsafe { out.as_mut_vec() };
     // `move`: see `multi::ascii_map_many_unchecked` for why this matters.
-    v.extend(s.as_bytes().iter().map(move |&b| if b == search { replace } else { b }));
+    v.extend(
+        s.as_bytes()
+            .iter()
+            .map(move |&b| if b == search { replace } else { b }),
+    );
 }
 
 /// Two passes: `push_str` (memcpy), then patch the appended tail in place.
@@ -289,15 +297,27 @@ mod tests {
         ("", "X", "Y"),
         ("", "", "Y"),
         ("no match here", "Z", "Y"),
-        ("a longer input string, beyond the memmem threshold: XX éé XX", "XX", "y"),
-        ("a longer input string, beyond the memmem threshold: XX éé XX", "é", "e"),
+        (
+            "a longer input string, beyond the memmem threshold: XX éé XX",
+            "XX",
+            "y",
+        ),
+        (
+            "a longer input string, beyond the memmem threshold: XX éé XX",
+            "é",
+            "e",
+        ),
     ];
 
     fn check(name: &str, f: impl Fn(&mut String, &str, &str, &str)) {
         for &(s, a, b) in CASES {
             let mut out = String::from("prefix:");
             f(&mut out, s, a, b);
-            assert_eq!(out, format!("prefix:{}", s.replace(a, b)), "{name}: {s:?} {a:?} {b:?}");
+            assert_eq!(
+                out,
+                format!("prefix:{}", s.replace(a, b)),
+                "{name}: {s:?} {a:?} {b:?}"
+            );
         }
     }
 
@@ -325,7 +345,9 @@ mod tests {
         let byte_fns: [(&str, ByteFn); 4] = [
             ("ascii_map", ascii_map),
             ("ascii_copy_then_patch", ascii_copy_then_patch),
-            ("ascii_map_unchecked", |o, s, a, b| unsafe { ascii_map_unchecked(o, s, a, b) }),
+            ("ascii_map_unchecked", |o, s, a, b| unsafe {
+                ascii_map_unchecked(o, s, a, b)
+            }),
             ("ascii_copy_then_patch_unchecked", |o, s, a, b| unsafe {
                 ascii_copy_then_patch_unchecked(o, s, a, b)
             }),
